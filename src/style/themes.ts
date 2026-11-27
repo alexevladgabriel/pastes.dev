@@ -279,6 +279,10 @@ const themes: Themes = {
           'editorIndentGuide.background1': '#262626',
           'editorWidget.background': '#171717',
           'editorWidget.border': '#ffffff1a', // ghost-line
+          'diffEditor.insertedLineBackground': '#6ed88914',
+          'diffEditor.insertedTextBackground': '#6ed88933',
+          'diffEditor.removedLineBackground': '#ff646714',
+          'diffEditor.removedTextBackground': '#ff646733',
           // neutral bracket pairs instead of Monaco's rainbow
           'editorBracketHighlight.foreground1': '#a1a1a1',
           'editorBracketHighlight.foreground2': '#d4d4d4',

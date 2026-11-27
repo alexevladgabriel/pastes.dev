@@ -12,11 +12,23 @@ import { isMobile } from 'react-device-detect';
 import usePreference from '../hooks/usePreference';
 import type { Themes } from '../style/themes.ts';
 import { detectLanguage } from '../util/detect';
+import { parsePatch } from '../util/diff';
 import EditorControls from './EditorControls';
 import EditorGlobalStyle from './EditorGlobalStyle';
 import EditorTextArea from './EditorTextArea';
 
 const MarkdownPreview = lazy(() => import('./MarkdownPreview'));
+const DiffView = lazy(() => import('./DiffView'));
+
+// languages with a rendered view, and the [show]/[hide] button labels
+const RENDERED_VIEWS: Record<string, [string, string]> = {
+  markdown: ['[preview]', '[code]'],
+  diff: ['[split]', '[patch]'],
+};
+
+function opensRendered(language: string) {
+  return language in RENDERED_VIEWS;
+}
 
 export interface EditorProps {
   forcedContent: string;
@@ -81,9 +93,9 @@ export default function Editor({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setManualLanguage(known ? contentType : null);
     setFileName(undefined);
-    // open markdown rendered; [code] switches back
+    // open markdown/patches rendered; the toggle switches back
     const loaded = known ? contentType : detectLanguage(forcedContent);
-    setPreview(loaded === 'markdown');
+    setPreview(opensRendered(loaded));
   }, [contentType, forcedContent]);
 
   // drop a file anywhere on the page to load it
@@ -120,7 +132,7 @@ export default function Editor({
       setManualLanguage(null);
       setFileName(file.name);
       setReadOnly(false);
-      setPreview(detectLanguage(text, file.name) === 'markdown');
+      setPreview(opensRendered(detectLanguage(text, file.name)));
       loadTextFunction.current(text);
     };
 
@@ -139,7 +151,14 @@ export default function Editor({
     setPreview(false);
   }
 
-  const showPreview = preview && language === 'markdown';
+  // the split view needs something it can actually parse as a patch
+  const isPatch = useMemo(
+    () => language === 'diff' && parsePatch(deferredContent).length > 0,
+    [language, deferredContent]
+  );
+  const hasRenderedView =
+    language === 'markdown' || (language === 'diff' && isPatch);
+  const showPreview = preview && hasRenderedView;
 
   function zoom(delta: number) {
     const newFontSize = fontSize + delta;
@@ -160,6 +179,7 @@ export default function Editor({
         onReset={onReset}
         preview={showPreview}
         setPreview={setPreview}
+        previewLabels={hasRenderedView ? RENDERED_VIEWS[language] : undefined}
         readOnly={readOnly}
         setReadOnly={setReadOnly}
         theme={theme}
@@ -182,7 +202,15 @@ export default function Editor({
       />
       {showPreview && (
         <Suspense fallback={null}>
-          <MarkdownPreview content={actualContent} fontSize={fontSize} />
+          {language === 'markdown' ? (
+            <MarkdownPreview content={actualContent} fontSize={fontSize} />
+          ) : (
+            <DiffView
+              content={deferredContent}
+              fontSize={fontSize}
+              wordWrap={wordWrap}
+            />
+          )}
         </Suspense>
       )}
     </>

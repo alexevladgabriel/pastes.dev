@@ -20,6 +20,8 @@ export interface EditorControlsProps {
   onReset: () => void;
   preview: boolean;
   setPreview: (value: boolean) => void;
+  /** [show, hide] labels when the language has a rendered view */
+  previewLabels?: [string, string];
   readOnly: boolean;
   setReadOnly: (value: boolean) => void;
   theme: keyof Themes;
@@ -39,6 +41,7 @@ export default function EditorControls({
   onReset,
   preview,
   setPreview,
+  previewLabels,
   readOnly,
   setReadOnly,
   theme,
@@ -135,9 +138,9 @@ export default function EditorControls({
           setValue={id => setLanguage(id === AUTO ? null : id)}
           ids={languageMenu}
         />
-        {language === 'markdown' && (
+        {previewLabels && (
           <Button onClick={() => setPreview(!preview)}>
-            {preview ? '[code]' : '[preview]'}
+            {preview ? previewLabels[1] : previewLabels[0]}
           </Button>
         )}
         {readOnly && !preview && (
