@@ -3,8 +3,14 @@ import history from 'history/browser';
 import { useCallback, useEffect, useState, type RefObject } from 'react';
 import styled from 'styled-components';
 
+import usePreference from '../hooks/usePreference';
 import themes, { type Themes } from '../style/themes';
-import { brand, useQueryRouting } from '../util/constants';
+import {
+  brand,
+  defaultExpiry,
+  expiryOptions,
+  useQueryRouting,
+} from '../util/constants';
 import { languages } from '../util/highlighting';
 import { saveToBytebin } from '../util/storage';
 import Button from './Button';
@@ -53,11 +59,16 @@ export default function EditorControls({
 }: EditorControlsProps) {
   const [saving, setSaving] = useState<boolean>(false);
   const [recentlySaved, setRecentlySaved] = useState<boolean>(false);
+  const [expiry, setExpiry] = usePreference<string>(
+    'expiry',
+    defaultExpiry ?? '',
+    pref => expiryOptions.includes(pref)
+  );
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setRecentlySaved(false);
-  }, [actualContent, language]);
+  }, [actualContent, language, expiry]);
 
   const showAbout = useCallback(() => {
     setShowAbout(true);
@@ -68,24 +79,26 @@ export default function EditorControls({
       return;
     }
     setSaving(true);
-    saveToBytebin(actualContent, language).then(pasteId => {
-      setSaving(false);
-      setRecentlySaved(true);
-      if (pasteId) {
-        if (useQueryRouting) {
-          history.replace({
-            search: `?id=${pasteId}`,
-          });
-        } else {
-          history.replace({
-            pathname: pasteId,
-          });
+    saveToBytebin(actualContent, language, expiry || undefined).then(
+      pasteId => {
+        setSaving(false);
+        setRecentlySaved(true);
+        if (pasteId) {
+          if (useQueryRouting) {
+            history.replace({
+              search: `?id=${pasteId}`,
+            });
+          } else {
+            history.replace({
+              pathname: pasteId,
+            });
+          }
+          copy(window.location.href);
+          document.title = `${brand.name} | ${pasteId}`;
         }
-        copy(window.location.href);
-        document.title = `${brand.name} | ${pasteId}`;
       }
-    });
-  }, [actualContent, language, recentlySaved]);
+    );
+  }, [actualContent, language, recentlySaved, expiry]);
 
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
@@ -131,6 +144,14 @@ export default function EditorControls({
         <Button onClick={save}>
           {recentlySaved ? '[link copied!]' : saving ? '[saving...]' : '[save]'}
         </Button>
+        {expiryOptions.length > 0 && (
+          <MenuButton
+            label="expires"
+            value={expiry}
+            setValue={setExpiry}
+            ids={expiryOptions}
+          />
+        )}
         <MenuButton
           label="language"
           value={languageIsAuto ? AUTO : language}

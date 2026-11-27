@@ -2,6 +2,7 @@ import { gzip } from 'pako';
 import { MIMEType } from 'whatwg-mimetype';
 
 import { brand, bytebinUrl, postUrl } from './constants';
+import { durationToMinutes, EXPIRY_HEADER } from './expiry';
 import { languageIds } from './highlighting';
 
 interface LoadResultSuccess {
@@ -40,19 +41,26 @@ export async function loadFromBytebin(id: string): Promise<LoadResult> {
 
 export async function saveToBytebin(
   code: string,
-  language: string
+  language: string,
+  expiry?: string
 ): Promise<string | null> {
   try {
     const compressed = gzip(code);
     const contentType = languageToContentType(language);
 
+    const headers: Record<string, string> = {
+      'Content-Type': contentType,
+      'Content-Encoding': 'gzip',
+      'Accept': 'application/json',
+    };
+    const expiryMinutes = expiry ? durationToMinutes(expiry) : undefined;
+    if (expiryMinutes) {
+      headers[EXPIRY_HEADER] = String(expiryMinutes);
+    }
+
     const resp = await fetch(postUrl, {
       method: 'POST',
-      headers: {
-        'Content-Type': contentType,
-        'Content-Encoding': 'gzip',
-        'Accept': 'application/json',
-      },
+      headers,
       body: compressed,
     });
 

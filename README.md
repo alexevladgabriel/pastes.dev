@@ -87,3 +87,11 @@ Pastes are highlighted in 60 languages, including game-server formats: **Pawn** 
 
 The language is detected automatically while you type or paste, and for pastes uploaded without a content type (e.g. `curl -T`). Drop a file onto the page to load it; its file name decides the language. Markdown opens rendered, and patches / diffs (`git diff`, `diff -u`, `git format-patch`) open in a **side-by-side diff view** with a tab per file, each highlighted in its own language (`[split]` / `[patch]` switches views; phones get the stacked view). Picking a language from the menu overrides detection; `auto` turns it back on. Detection is plain heuristics in [`src/util/detect.ts`](src/util/detect.ts), tested by `yarn test`.
 
+### Storage, expiry & encryption (hostsrc deployment)
+
+[`deploy/hostsrc`](deploy/hostsrc) runs the frontend with [our bytebin fork](https://github.com/alexevladgabriel/bytebin/tree/feat/per-paste-expiry) behind nginx:
+
+- **S3 storage:** every paste is stored in an S3 bucket (AWS, Cloudflare R2, Hetzner, MinIO...). Fill in [`deploy/hostsrc/.env.example`](deploy/hostsrc/.env.example) as `.env`.
+- **Auto-delete:** `BYTEBIN_CONTENT_EXPIRY` is the maximum lifetime (default 30 days). People can pick a shorter one per paste from the `[expires: ...]` menu (`VITE_EXPIRY_OPTIONS`). bytebin deletes expired pastes from the bucket every 5 minutes, using its index in the `db` volume, so keep that volume. As a backstop, add a bucket lifecycle rule that deletes objects older than the maximum lifetime plus a day.
+- **Encryption at rest:** AWS S3 and Cloudflare R2 encrypt stored objects by default; check your provider's settings otherwise.
+
