@@ -1,0 +1,46 @@
+# Rendered by the nginx image's entrypoint (envsubst only touches variables
+# that are set in the environment: NGINX_LOCAL_RESOLVERS, BYTEBIN_UPSTREAM).
+
+# bytebin rate-limits per X-Real-IP: pass on the visitor's address, not ours.
+# Cloudflare-protected domains: CF-Connecting-IP; direct domains: Traefik's X-Real-IP.
+map $http_cf_connecting_ip $client_ip_cf {
+    ""      $http_x_real_ip;
+    default $http_cf_connecting_ip;
+}
+map $client_ip_cf $client_ip {
+    ""      $remote_addr;
+    default $client_ip_cf;
+}
+
+server {
+    listen 8080 default_server;
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off;
+
+    gzip on;
+    gzip_min_length 1000;
+    gzip_types text/plain text/xml text/css application/javascript application/json;
+
+    root /usr/share/nginx/html;
+
+    # bytebin API (same origin, so no CORS); bytebin's own page stays hidden
+    location = /data/ {
+        return 404;
+    }
+    location ^~ /data/ {
+        client_max_body_size 11m; # bytebin caps pastes at 10 MB
+        set $bytebin http://${BYTEBIN_UPSTREAM};
+        rewrite ^/data/(.*)$ /$1 break;
+        proxy_pass $bytebin;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $client_ip;
+        proxy_set_header X-Forwarded-For $client_ip;
+    }
+
+    # single page app
+    location / {
+        try_files $uri $uri/index.html /index.html;
+    }
+    location ~ \.(?!html) {
+        try_files $uri =404;
+    }
+}

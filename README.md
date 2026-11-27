@@ -97,3 +97,5 @@ The language is detected automatically while you type or paste, and for pastes u
 - **My pastes:** `[history]` lists everything saved from this browser (stored in the browser only), with when each one expires; export/import moves the list to another browser.
 - **Encryption at rest:** AWS S3 and Cloudflare R2 encrypt stored objects by default; check your provider's settings otherwise.
 
+**On hostsrc Apps:** see [`deploy/hostsrc-apps`](deploy/hostsrc-apps/README.md) for the two-service setup (bytebin private, paste public).
+
