@@ -11,10 +11,13 @@ import {
   expiryOptions,
   useQueryRouting,
 } from '../util/constants';
+import { expiresAtFor, NEVER } from '../util/expiry';
 import { languages } from '../util/highlighting';
+import { addToHistory, titleOf } from '../util/history';
 import { saveToBytebin } from '../util/storage';
 import Button from './Button';
 import type { ResetFunction } from './Editor';
+import HistoryPanel from './HistoryPanel';
 import MenuButton from './MenuButton';
 
 export interface EditorControlsProps {
@@ -59,16 +62,48 @@ export default function EditorControls({
 }: EditorControlsProps) {
   const [saving, setSaving] = useState<boolean>(false);
   const [recentlySaved, setRecentlySaved] = useState<boolean>(false);
-  const [expiry, setExpiry] = usePreference<string>(
+  const [saveFailed, setSaveFailed] = useState<boolean>(false);
+  const [showHistory, setShowHistory] = useState<boolean>(false);
+  // owner key: unlocks 'never' on a bytebin with BYTEBIN_CONTENT_EXPIRY_KEYS
+  const [expiryKey, setExpiryKey] = usePreference<string>(
+    'expiryKey',
+    '',
+    pref => typeof pref === 'string'
+  );
+  const [chosenExpiry, setExpiry] = usePreference<string>(
     'expiry',
     defaultExpiry ?? '',
-    pref => expiryOptions.includes(pref)
+    pref => expiryOptions.includes(pref) || pref === NEVER
   );
+  // 'never' only means something while a key is set
+  const expiry =
+    chosenExpiry === NEVER && !expiryKey ? (defaultExpiry ?? '') : chosenExpiry;
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setRecentlySaved(false);
+    setSaveFailed(false);
   }, [actualContent, language, expiry]);
+
+  function chooseExpiry(id: string) {
+    if (id === SET_KEY) {
+      const key = window.prompt(
+        'Owner key (one of BYTEBIN_CONTENT_EXPIRY_KEYS on the server).\n' +
+          'It is kept in this browser only and lets you save pastes that never expire.'
+      );
+      if (key?.trim()) {
+        setExpiryKey(key.trim());
+        setExpiry(NEVER);
+      }
+    } else if (id === REMOVE_KEY) {
+      setExpiryKey('');
+      if (chosenExpiry === NEVER) {
+        setExpiry(defaultExpiry ?? '');
+      }
+    } else {
+      setExpiry(id);
+    }
+  }
 
   const showAbout = useCallback(() => {
     setShowAbout(true);
@@ -79,26 +114,43 @@ export default function EditorControls({
       return;
     }
     setSaving(true);
-    saveToBytebin(actualContent, language, expiry || undefined).then(
-      pasteId => {
-        setSaving(false);
-        setRecentlySaved(true);
-        if (pasteId) {
-          if (useQueryRouting) {
-            history.replace({
-              search: `?id=${pasteId}`,
-            });
-          } else {
-            history.replace({
-              pathname: pasteId,
-            });
-          }
-          copy(window.location.href);
-          document.title = `${brand.name} | ${pasteId}`;
+    const savedAt = Date.now();
+    saveToBytebin(actualContent, language, {
+      expiry: expiry || undefined,
+      expiryKey: expiryKey || undefined,
+    }).then(result => {
+      setSaving(false);
+      if (!result.ok) {
+        setSaveFailed(true);
+        if (result.status === 401) {
+          window.alert(
+            'The server rejected your owner key. Remove it or set it again from the [expires] menu.'
+          );
         }
+        return;
       }
-    );
-  }, [actualContent, language, recentlySaved, expiry]);
+      const pasteId = result.key;
+      setRecentlySaved(true);
+      addToHistory({
+        key: pasteId,
+        title: titleOf(actualContent),
+        language,
+        savedAt,
+        expiresAt: expiresAtFor(expiry || undefined, savedAt),
+      });
+      if (useQueryRouting) {
+        history.replace({
+          search: `?id=${pasteId}`,
+        });
+      } else {
+        history.replace({
+          pathname: pasteId,
+        });
+      }
+      copy(window.location.href);
+      document.title = `${brand.name} | ${pasteId}`;
+    });
+  }, [actualContent, language, recentlySaved, expiry, expiryKey]);
 
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
@@ -142,14 +194,23 @@ export default function EditorControls({
       <Section>
         <Button onClick={reset}>[new]</Button>
         <Button onClick={save}>
-          {recentlySaved ? '[link copied!]' : saving ? '[saving...]' : '[save]'}
+          {recentlySaved
+            ? '[link copied!]'
+            : saving
+              ? '[saving...]'
+              : saveFailed
+                ? '[save failed]'
+                : '[save]'}
         </Button>
         {expiryOptions.length > 0 && (
           <MenuButton
             label="expires"
             value={expiry}
-            setValue={setExpiry}
-            ids={expiryOptions}
+            setValue={chooseExpiry}
+            ids={{
+              'lifetime': expiryKey ? [...expiryOptions, NEVER] : expiryOptions,
+              'owner key': [expiryKey ? REMOVE_KEY : SET_KEY],
+            }}
           />
         )}
         <MenuButton
@@ -180,13 +241,17 @@ export default function EditorControls({
           setValue={setTheme}
           ids={Object.keys(themes) as (keyof Themes)[]}
         />
+        <Button onClick={() => setShowHistory(true)}>[history]</Button>
         <Button onClick={showAbout}>[about]</Button>
+        {showHistory && <HistoryPanel close={() => setShowHistory(false)} />}
       </Section>
     </Header>
   );
 }
 
 const AUTO = 'auto';
+const SET_KEY = 'set key...';
+const REMOVE_KEY = 'remove key';
 const languageMenu = { detect: [AUTO], ...languages };
 
 const Header = styled.header`

@@ -92,6 +92,8 @@ The language is detected automatically while you type or paste, and for pastes u
 [`deploy/hostsrc`](deploy/hostsrc) runs the frontend with [our bytebin fork](https://github.com/alexevladgabriel/bytebin/tree/feat/per-paste-expiry) behind nginx:
 
 - **S3 storage:** every paste is stored in an S3 bucket (AWS, Cloudflare R2, Hetzner, MinIO...). Fill in [`deploy/hostsrc/.env.example`](deploy/hostsrc/.env.example) as `.env`.
-- **Auto-delete:** `BYTEBIN_CONTENT_EXPIRY` is the maximum lifetime (default 30 days). People can pick a shorter one per paste from the `[expires: ...]` menu (`VITE_EXPIRY_OPTIONS`). bytebin deletes expired pastes from the bucket every 5 minutes, using its index in the `db` volume, so keep that volume. As a backstop, add a bucket lifecycle rule that deletes objects older than the maximum lifetime plus a day.
+- **Auto-delete:** `BYTEBIN_CONTENT_EXPIRY` is the maximum lifetime (default 30 days). People can pick a shorter one per paste from the `[expires: ...]` menu (`VITE_EXPIRY_OPTIONS`). bytebin deletes expired pastes from the bucket every 5 minutes, using its index in the `db` volume, so keep that volume, and never serves a paste past its expiry. Don't add a bucket lifecycle rule that deletes old objects: it would also delete owner-key pastes that are meant to be kept.
+- **Pastes that never expire:** put an owner key in `BYTEBIN_CONTENT_EXPIRY_KEYS`, then choose `[expires: ...] → set key...` in the browser. The key stays in that browser and unlocks `never` (and lifetimes beyond the maximum). A wrong key fails the save instead of silently expiring.
+- **My pastes:** `[history]` lists everything saved from this browser (stored in the browser only), with when each one expires; export/import moves the list to another browser.
 - **Encryption at rest:** AWS S3 and Cloudflare R2 encrypt stored objects by default; check your provider's settings otherwise.
 

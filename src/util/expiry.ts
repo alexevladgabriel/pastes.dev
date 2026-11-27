@@ -3,6 +3,9 @@
 // Configured with VITE_EXPIRY_OPTIONS, e.g. "1h,1d,7d,30d" (empty = off).
 
 export const EXPIRY_HEADER = 'Bytebin-Expiry';
+/** owner key (BYTEBIN_CONTENT_EXPIRY_KEYS on the server) that unlocks 'never' */
+export const EXPIRY_KEY_HEADER = 'Bytebin-Expiry-Key';
+export const NEVER = 'never';
 
 const UNIT_MINUTES: Record<string, number> = {
   m: 1,
@@ -37,4 +40,22 @@ export function pickDefault(options: string[], wanted: string | undefined) {
   return normalised && options.includes(normalised)
     ? normalised
     : options[options.length - 1];
+}
+
+/** value for the Bytebin-Expiry header, if any */
+export function expiryHeaderValue(option: string | undefined) {
+  if (option === NEVER) {
+    return NEVER;
+  }
+  const minutes = option ? durationToMinutes(option) : undefined;
+  return minutes ? String(minutes) : undefined;
+}
+
+/** when a paste saved now with this option goes away (null = never, undefined = unknown) */
+export function expiresAtFor(option: string | undefined, now: number) {
+  if (option === NEVER) {
+    return null;
+  }
+  const minutes = option ? durationToMinutes(option) : undefined;
+  return minutes ? now + minutes * 60_000 : undefined;
 }

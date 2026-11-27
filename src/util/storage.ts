@@ -2,7 +2,7 @@ import { gzip } from 'pako';
 import { MIMEType } from 'whatwg-mimetype';
 
 import { brand, bytebinUrl, postUrl } from './constants';
-import { durationToMinutes, EXPIRY_HEADER } from './expiry';
+import { EXPIRY_HEADER, EXPIRY_KEY_HEADER, expiryHeaderValue } from './expiry';
 import { languageIds } from './highlighting';
 
 interface LoadResultSuccess {
@@ -39,11 +39,22 @@ export async function loadFromBytebin(id: string): Promise<LoadResult> {
   }
 }
 
+export type SaveResult =
+  | { ok: true; key: string }
+  | { ok: false; status?: number };
+
+export interface SaveOptions {
+  /** expiry menu option, e.g. '7d' or 'never' */
+  expiry?: string;
+  /** owner key that lets the server accept 'never' / long lifetimes */
+  expiryKey?: string;
+}
+
 export async function saveToBytebin(
   code: string,
   language: string,
-  expiry?: string
-): Promise<string | null> {
+  { expiry, expiryKey }: SaveOptions = {}
+): Promise<SaveResult> {
   try {
     const compressed = gzip(code);
     const contentType = languageToContentType(language);
@@ -53,9 +64,12 @@ export async function saveToBytebin(
       'Content-Encoding': 'gzip',
       'Accept': 'application/json',
     };
-    const expiryMinutes = expiry ? durationToMinutes(expiry) : undefined;
-    if (expiryMinutes) {
-      headers[EXPIRY_HEADER] = String(expiryMinutes);
+    const expiryValue = expiryHeaderValue(expiry);
+    if (expiryValue) {
+      headers[EXPIRY_HEADER] = expiryValue;
+    }
+    if (expiryKey) {
+      headers[EXPIRY_KEY_HEADER] = expiryKey;
     }
 
     const resp = await fetch(postUrl, {
@@ -66,12 +80,13 @@ export async function saveToBytebin(
 
     if (resp.ok) {
       const json = await resp.json();
-      return json.key;
+      return { ok: true, key: json.key };
     }
+    return { ok: false, status: resp.status };
   } catch (e) {
     console.error(e);
+    return { ok: false };
   }
-  return null;
 }
 
 export function contentTypeToLanguage(contentType: string) {
