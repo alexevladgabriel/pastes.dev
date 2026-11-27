@@ -16,6 +16,8 @@ export interface EditorControlsProps {
   resetFunction: RefObject<ResetFunction | null>;
   language: string;
   setLanguage: (value: string) => void;
+  preview: boolean;
+  setPreview: (value: boolean) => void;
   readOnly: boolean;
   setReadOnly: (value: boolean) => void;
   theme: keyof Themes;
@@ -31,6 +33,8 @@ export default function EditorControls({
   resetFunction,
   language,
   setLanguage,
+  preview,
+  setPreview,
   readOnly,
   setReadOnly,
   theme,
@@ -102,6 +106,7 @@ export default function EditorControls({
 
     resetFunction.current();
     setLanguage('plain');
+    setPreview(false);
     history.replace({
       pathname: '/',
       hash: '',
@@ -126,7 +131,14 @@ export default function EditorControls({
           setValue={setLanguage}
           ids={languages}
         />
-        {readOnly && <Button onClick={unsetReadOnly}>[edit]</Button>}
+        {language === 'markdown' && (
+          <Button onClick={() => setPreview(!preview)}>
+            {preview ? '[code]' : '[preview]'}
+          </Button>
+        )}
+        {readOnly && !preview && (
+          <Button onClick={unsetReadOnly}>[edit]</Button>
+        )}
       </Section>
       <Section>
         <Button onClick={() => zoom(1)}>[+ </Button>
