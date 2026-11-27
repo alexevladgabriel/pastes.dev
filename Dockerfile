@@ -4,12 +4,14 @@ RUN npm install --global yarn@1
 
 ARG BYTEBIN_URL="data/"
 ENV VITE_BYTEBIN_URL="${BYTEBIN_URL}"
+# vite mode, e.g. "hostsrc" to build with .env.hostsrc
+ARG BUILD_MODE="production"
 
 WORKDIR /app
 COPY package.json yarn.lock ./
 RUN yarn install --frozen-lockfile
 COPY . ./
-RUN yarn build
+RUN yarn build --mode "${BUILD_MODE}"
 
 # Run stage
 FROM nginx:alpine

@@ -42,6 +42,7 @@ export interface Themes {
   'frappe': Theme;
   'macchiato': Theme;
   'mocha': Theme;
+  'hostsrc': Theme;
 }
 
 const themes: Themes = {
@@ -227,7 +228,78 @@ const themes: Themes = {
   'frappe': createCatppuccinTheme(flavors.frappe),
   'macchiato': createCatppuccinTheme(flavors.macchiato),
   'mocha': createCatppuccinTheme(flavors.mocha),
+  // hostsrc.com design tokens (root/DESIGN.md): void, ash and signal neutrals;
+  // amber only for numbers/constants/warnings ("amber means state")
+  'hostsrc': {
+    id: 'hostsrc',
+    primary: '#e5e5e5', // primary
+    secondary: '#171717', // ash-panel
+    highlight: '#262626', // ash-control
+    background: '#0b0b0d', // void
+    logo: '#fafafa', // signal
+    lightOrDark: 'dark',
+
+    highlightedLine: {
+      color: '#fafafa', // signal
+      backgroundColor: '#262626', // ash-control
+    },
+
+    editor: boldKeywords(
+      makeMonacoTheme(
+        {
+          base: 'vs-dark',
+          colors: {
+            primary: '#e5e5e5', // primary
+            background: '#0b0b0d', // void
+            comment: '#737373', // focus-slate
+            delimiter: '#a1a1a1', // ash-copy
+            annotation: '#a1a1a1', // ash-copy
+            constant: '#f59e0b', // status-amber
+            number: '#f59e0b', // status-amber
+            string: '#99c5df',
+            operator: '#a1a1a1', // ash-copy
+            keyword: '#fafafa', // signal
+            type: '#c6d2e5',
+            variable: '#e5e5e5', // primary
+            logInfo: '#6ed889',
+            logError: '#ff6467', // danger
+            logWarning: '#f59e0b', // status-amber
+            logDate: '#737373', // focus-slate
+            logException: '#ff6467', // danger
+            diffMeta: '#a1a1a1', // ash-copy
+            diffAddition: '#6ed889',
+            diffDeletion: '#ff6467', // danger
+          },
+        },
+        {
+          'editorLineNumber.foreground': '#525252',
+          'editorLineNumber.activeForeground': '#a1a1a1',
+          'editorCursor.foreground': '#fafafa',
+          'editor.selectionBackground': '#ffffff26',
+          'editorIndentGuide.background1': '#262626',
+          'editorWidget.background': '#171717',
+          'editorWidget.border': '#ffffff1a', // ghost-line
+          // neutral bracket pairs instead of Monaco's rainbow
+          'editorBracketHighlight.foreground1': '#a1a1a1',
+          'editorBracketHighlight.foreground2': '#d4d4d4',
+          'editorBracketHighlight.foreground3': '#8a8a8a',
+          'editorBracketHighlight.foreground4': '#a1a1a1',
+          'editorBracketHighlight.foreground5': '#d4d4d4',
+          'editorBracketHighlight.foreground6': '#8a8a8a',
+        }
+      )
+    ),
+  },
 };
+
+function boldKeywords(theme: editor.IStandaloneThemeData) {
+  for (const rule of theme.rules) {
+    if (rule.token === 'keyword') {
+      rule.fontStyle = 'bold';
+    }
+  }
+  return theme;
+}
 
 export default themes;
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import styled from 'styled-components';
+import styled, { useTheme } from 'styled-components';
 
 import Privacy from '../content/privacy.md';
 import Tos from '../content/tos.md';
@@ -19,6 +19,11 @@ type NoticeKey = keyof typeof notices;
 export default function About({ setVisible }: AboutProps) {
   const official = window.location.hostname === 'pastes.dev';
   const [notice, setNotice] = useState<NoticeKey | null>(null);
+  const theme = useTheme();
+  const logo =
+    theme.lightOrDark === 'light' && brand.logoLight
+      ? brand.logoLight
+      : brand.logo;
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -47,7 +52,11 @@ export default function About({ setVisible }: AboutProps) {
     <AboutPanel>
       <CloseButton callback={() => setVisible(false)} />
       <BannerContainer>
-        <Banner>{brand.banner}</Banner>
+        {logo ? (
+          <BannerImage src={logo} alt={brand.name} />
+        ) : (
+          <Banner>{brand.banner}</Banner>
+        )}
       </BannerContainer>
       <p>
         <b>
@@ -123,7 +132,8 @@ export default function About({ setVisible }: AboutProps) {
       <Footer>
         {brand.owner && (
           <>
-            {brand.name} &copy; {currentYear} {brand.owner}.
+            {brand.owner !== brand.name && `${brand.name} `}&copy; {currentYear}{' '}
+            {brand.owner}.
             <br />
           </>
         )}
@@ -255,6 +265,16 @@ const Banner = styled.div`
   letter-spacing: -5px;
   padding: 10px;
   font-weight: bold;
+`;
+
+const BannerImage = styled.img`
+  display: block;
+  box-sizing: border-box;
+  max-width: 100%;
+  height: 104px;
+  padding: 24px 28px;
+  border-radius: 20px;
+  background-color: ${props => props.theme.background};
 `;
 
 const Footer = styled.p`

@@ -37,17 +37,22 @@ function brandHtml(env: Record<string, string>): Plugin {
 }
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => ({
-  plugins: [
-    { enforce: 'pre', ...mdx({ include: /\.md$/ }) },
-    react(),
-    brandHtml(loadEnv(mode, process.cwd())),
-  ],
-  resolve: {
-    alias: {
-      'monaco-themes/themes': fileURLToPath(
-        new URL('./node_modules/monaco-themes/themes', import.meta.url)
-      ),
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd());
+  return {
+    // a brand can ship its own favicon/logos (see brands/)
+    publicDir: env.VITE_BRAND_PUBLIC_DIR || 'public',
+    plugins: [
+      { enforce: 'pre', ...mdx({ include: /\.md$/ }) },
+      react(),
+      brandHtml(env),
+    ],
+    resolve: {
+      alias: {
+        'monaco-themes/themes': fileURLToPath(
+          new URL('./node_modules/monaco-themes/themes', import.meta.url)
+        ),
+      },
     },
-  },
-}));
+  };
+});

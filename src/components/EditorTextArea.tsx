@@ -23,9 +23,13 @@ import {
 import styled, { useTheme } from 'styled-components';
 
 import themes, { type Theme } from '../style/themes';
+import { cfgLanguage } from '../util/languages/cfg';
 import { diffLanguage } from '../util/languages/diff';
 import { logLanguage } from '../util/languages/log';
-import type { ResetFunction } from './Editor';
+import { nginxLanguage } from '../util/languages/nginx';
+import { pawnLanguage } from '../util/languages/pawn';
+import { tomlLanguage } from '../util/languages/toml';
+import type { LoadTextFunction, ResetFunction } from './Editor';
 
 self.MonacoEnvironment = {
   getWorker(_: string, label: string): Promise<Worker> | Worker {
@@ -60,6 +64,7 @@ export interface EditorTextAreaProps {
   readOnly: boolean;
   wordWrap: boolean;
   resetFunctionRef: RefObject<ResetFunction | null>;
+  loadTextFunctionRef: RefObject<LoadTextFunction | null>;
 }
 
 export default function EditorTextArea({
@@ -71,6 +76,7 @@ export default function EditorTextArea({
   readOnly,
   wordWrap,
   resetFunctionRef,
+  loadTextFunctionRef,
 }: EditorTextAreaProps) {
   const [editor, setEditor] = useState<editor.IStandaloneCodeEditor>();
   const [monaco, setMonaco] = useState<Monaco>();
@@ -94,10 +100,26 @@ export default function EditorTextArea({
       monaco.editor.defineTheme(theme.id, theme.editor);
     }
 
-    monaco.languages.register({ id: 'log' });
-    monaco.languages.setMonarchTokensProvider('log', logLanguage);
-    monaco.languages.register({ id: 'diff' });
-    monaco.languages.setMonarchTokensProvider('diff', diffLanguage);
+    const custom = {
+      log: logLanguage,
+      diff: diffLanguage,
+      pawn: pawnLanguage,
+      cfg: cfgLanguage,
+      toml: tomlLanguage,
+      nginx: nginxLanguage,
+    };
+    for (const [id, language] of Object.entries(custom)) {
+      monaco.languages.register({ id });
+      monaco.languages.setMonarchTokensProvider(id, language);
+    }
+    monaco.languages.setLanguageConfiguration('pawn', {
+      comments: { lineComment: '//', blockComment: ['/*', '*/'] },
+      brackets: [
+        ['{', '}'],
+        ['[', ']'],
+        ['(', ')'],
+      ],
+    });
 
     monaco.typescript.typescriptDefaults.setDiagnosticsOptions({
       noSemanticValidation: true,
@@ -131,6 +153,12 @@ export default function EditorTextArea({
       if (!readOnly) {
         editor.focus();
       }
+    };
+
+    loadTextFunctionRef.current = text => {
+      editor.setValue(text);
+      editor.getModel()?.detectIndentation(true, 2);
+      editor.setScrollPosition({ scrollTop: 0 });
     };
 
     if (!readOnly) {

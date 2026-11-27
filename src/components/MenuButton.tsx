@@ -8,6 +8,8 @@ interface MenuButtonProps<T extends string> {
   label: string;
   ids: T[] | Record<string, T[]>;
   value: T;
+  /** shown in the button instead of the value */
+  display?: string;
   setValue: (value: T) => void;
 }
 
@@ -15,6 +17,7 @@ export default function MenuButton<T extends string>({
   label,
   ids,
   value,
+  display,
   setValue,
 }: MenuButtonProps<T>) {
   const [open, setOpen] = useState<boolean>(false);
@@ -83,7 +86,7 @@ export default function MenuButton<T extends string>({
     <>
       <Button onClick={toggleOpen} ref={buttonRef}>
         [<span>{label}: </span>
-        {value}]
+        {display ?? value}]
       </Button>
       {open &&
         createPortal(

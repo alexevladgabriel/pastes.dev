@@ -52,9 +52,8 @@ export default function App() {
       loadFromBytebin(pasteId).then(({ ok, content, type }) => {
         if (ok) {
           setContent(content);
-          if (type) {
-            setContentType(type);
-          }
+          // 'plain' (e.g. curl uploads) lets the editor detect the language
+          setContentType(type ?? 'plain');
         } else {
           setContent(get404Message(pasteId));
         }

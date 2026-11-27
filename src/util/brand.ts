@@ -7,6 +7,10 @@ export interface Brand {
   name: string;
   /** Big logo text in the about panel. */
   banner: string;
+  /** Image used instead of the banner text, e.g. /brand/logo-white.svg */
+  logo?: string;
+  /** Variant of the logo for light themes (falls back to logo). */
+  logoLight?: string;
   /** Completes "<name> is ...". */
   tagline: string;
   /** Meta/OpenGraph description. */
@@ -38,6 +42,8 @@ export function resolveBrand(env: Env): Brand {
   return {
     name,
     banner: get('BANNER') ?? `{${name}}`,
+    logo: get('LOGO'),
+    logoLight: get('LOGO_LIGHT'),
     tagline: get('TAGLINE') ?? 'a simple web app for writing & sharing code',
     description: get('DESCRIPTION') ?? 'a simple pastebin.',
     siteUrl: get('URL')?.replace(/\/+$/, ''),

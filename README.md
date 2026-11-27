@@ -75,6 +75,15 @@ You should then (hopefully!) be able to access the application at `http://localh
 
 You can rename and restyle your own instance without touching the code. Copy [`.env.example`](.env.example) to `.env.local`, fill in the `VITE_BRAND_*` values you want, and rebuild (`yarn build`, or `docker build .`, which picks up `.env.local`). The settings cover the name, about-panel logo text, tagline, accent colour, default theme, link-preview URL, and your own terms, privacy and abuse-report links.
 
-To change the icons, replace `public/favicon.ico`, `public/assets/logo256.png` and `public/assets/logo512.png`.
+To change the icons, point `VITE_BRAND_PUBLIC_DIR` at a folder with your own `favicon.ico`, `assets/logo256.png`, `assets/logo512.png` and any logo images (`VITE_BRAND_LOGO`).
+
+A complete example is the **hostsrc** preset: [`.env.hostsrc`](.env.hostsrc) plus [`brands/hostsrc/public`](brands/hostsrc/public), with the `hostsrc` theme built from the hostsrc.com design tokens. Run it with `yarn dev:hostsrc` / `yarn build:hostsrc` (or `docker build --build-arg BUILD_MODE=hostsrc .`).
 
 Branded instances always say in the about panel that they are based on [paste](https://github.com/lucko/paste), the app behind pastes.dev, and keep the upstream copyright notice that the MIT licence requires.
+
+### Languages & auto-detection
+
+Pastes are highlighted in 60 languages, including game-server formats: **Pawn** (AMX Mod X `.sma` / SourceMod `.sp`), GoldSrc/Source **`.cfg`** files, **nginx**, **TOML**, plus everything Monaco ships (PowerShell, Dart, Elixir, Terraform/HCL, Solidity...).
+
+The language is detected automatically while you type or paste, and for pastes uploaded without a content type (e.g. `curl -T`). Drop a file onto the page to load it; its file name decides the language. Markdown opens rendered. Picking a language from the menu overrides detection; `auto` turns it back on. Detection is plain heuristics in [`src/util/detect.ts`](src/util/detect.ts), tested by `yarn test`.
+

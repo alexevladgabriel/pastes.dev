@@ -15,7 +15,9 @@ export interface EditorControlsProps {
   actualContent: string;
   resetFunction: RefObject<ResetFunction | null>;
   language: string;
-  setLanguage: (value: string) => void;
+  languageIsAuto: boolean;
+  setLanguage: (value: string | null) => void;
+  onReset: () => void;
   preview: boolean;
   setPreview: (value: boolean) => void;
   readOnly: boolean;
@@ -32,7 +34,9 @@ export default function EditorControls({
   actualContent,
   resetFunction,
   language,
+  languageIsAuto,
   setLanguage,
+  onReset,
   preview,
   setPreview,
   readOnly,
@@ -105,8 +109,7 @@ export default function EditorControls({
     }
 
     resetFunction.current();
-    setLanguage('plain');
-    setPreview(false);
+    onReset();
     history.replace({
       pathname: '/',
       hash: '',
@@ -127,9 +130,10 @@ export default function EditorControls({
         </Button>
         <MenuButton
           label="language"
-          value={language}
-          setValue={setLanguage}
-          ids={languages}
+          value={languageIsAuto ? AUTO : language}
+          display={languageIsAuto ? `${language} (auto)` : language}
+          setValue={id => setLanguage(id === AUTO ? null : id)}
+          ids={languageMenu}
         />
         {language === 'markdown' && (
           <Button onClick={() => setPreview(!preview)}>
@@ -157,6 +161,9 @@ export default function EditorControls({
     </Header>
   );
 }
+
+const AUTO = 'auto';
+const languageMenu = { detect: [AUTO], ...languages };
 
 const Header = styled.header`
   position: fixed;
