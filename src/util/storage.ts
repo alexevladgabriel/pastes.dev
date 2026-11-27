@@ -1,7 +1,7 @@
 import { gzip } from 'pako';
 import { MIMEType } from 'whatwg-mimetype';
 
-import { bytebinUrl, postUrl } from './constants';
+import { brand, bytebinUrl, postUrl } from './constants';
 import { languageIds } from './highlighting';
 
 interface LoadResultSuccess {
@@ -27,7 +27,7 @@ export async function loadFromBytebin(id: string): Promise<LoadResult> {
         resp.headers.get('content-type') as string
       );
 
-      document.title = 'pastes | ' + id;
+      document.title = `${brand.name} | ${id}`;
       return { ok: true, content, type };
     } else {
       return { ok: false };

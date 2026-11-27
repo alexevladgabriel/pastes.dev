@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type RefObject } from 'react';
 import styled from 'styled-components';
 
 import themes, { type Themes } from '../style/themes';
-import { useQueryRouting } from '../util/constants';
+import { brand, useQueryRouting } from '../util/constants';
 import { languages } from '../util/highlighting';
 import { saveToBytebin } from '../util/storage';
 import Button from './Button';
@@ -75,7 +75,7 @@ export default function EditorControls({
           });
         }
         copy(window.location.href);
-        document.title = 'paste | ' + pasteId;
+        document.title = `${brand.name} | ${pasteId}`;
       }
     });
   }, [actualContent, language, recentlySaved]);
@@ -111,7 +111,7 @@ export default function EditorControls({
       pathname: '/',
       hash: '',
     });
-    document.title = 'paste';
+    document.title = brand.name;
   }
 
   function unsetReadOnly() {

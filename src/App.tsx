@@ -4,8 +4,8 @@ import { ThemeProvider } from 'styled-components';
 import About from './components/About.tsx';
 import Editor from './components/Editor';
 import usePreference from './hooks/usePreference.ts';
-import themes, { type Themes } from './style/themes.ts';
-import { useQueryRouting } from './util/constants';
+import themes, { type Theme, type Themes } from './style/themes.ts';
+import { brand, useQueryRouting } from './util/constants';
 import { loadFromBytebin } from './util/storage';
 
 const INITIAL = Symbol();
@@ -13,6 +13,17 @@ const LOADING = Symbol();
 const LOADED = Symbol();
 
 type LoadingState = typeof INITIAL | typeof LOADING | typeof LOADED;
+
+const defaultTheme: keyof Themes =
+  brand.defaultTheme && brand.defaultTheme in themes
+    ? (brand.defaultTheme as keyof Themes)
+    : 'dark';
+
+function withBrandAccent(theme: Theme): Theme {
+  return brand.accent
+    ? { ...theme, logo: brand.accent as Theme['logo'] }
+    : theme;
+}
 
 export default function App() {
   const [pasteId] = useState<string | undefined>(getPasteIdFromUrl);
@@ -22,7 +33,7 @@ export default function App() {
   const [contentType, setContentType] = useState<string>();
   const [theme, setTheme] = usePreference<keyof Themes>(
     'theme',
-    'dark',
+    defaultTheme,
     pref => !!themes[pref]
   );
   const [showAbout, setShowAbout] = useState<boolean>(false);
@@ -53,7 +64,7 @@ export default function App() {
   }, [pasteId, state]);
 
   return (
-    <ThemeProvider theme={themes[theme]}>
+    <ThemeProvider theme={withBrandAccent(themes[theme])}>
       <Editor
         forcedContent={forcedContent}
         actualContent={actualContent}

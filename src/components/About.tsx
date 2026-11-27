@@ -3,6 +3,8 @@ import styled from 'styled-components';
 
 import Privacy from '../content/privacy.md';
 import Tos from '../content/tos.md';
+import { UPSTREAM } from '../util/brand';
+import { brand } from '../util/constants';
 import Button from './Button.tsx';
 
 const currentYear = new Date().getFullYear();
@@ -45,12 +47,14 @@ export default function About({ setVisible }: AboutProps) {
     <AboutPanel>
       <CloseButton callback={() => setVisible(false)} />
       <BannerContainer>
-        <Banner>{'{paste}'}</Banner>
+        <Banner>{brand.banner}</Banner>
       </BannerContainer>
       <p>
-        <b>paste is a simple web app for writing & sharing code</b>. It's a
-        different take on conventional pastebin sites like pastebin.com or
-        hastebin.
+        <b>
+          {brand.name} is {brand.tagline}
+        </b>
+        . It's a different take on conventional pastebin sites like pastebin.com
+        or hastebin.
       </p>
       {official && (
         <>
@@ -87,7 +91,42 @@ export default function About({ setVisible }: AboutProps) {
           </p>
         </>
       )}
+      {!official && <InstanceNotices />}
+      {!official && (
+        <p>
+          {brand.name === UPSTREAM.name ? 'This instance' : brand.name} is based
+          on{' '}
+          <a href={UPSTREAM.repo} target="_blank" rel="noopener noreferrer">
+            {UPSTREAM.name}
+          </a>
+          , the open-source app behind{' '}
+          <a href={UPSTREAM.site} target="_blank" rel="noopener noreferrer">
+            pastes.dev
+          </a>
+          , and is run independently of it.
+          {brand.sourceUrl && (
+            <>
+              {' '}
+              The source code for this instance is{' '}
+              <a
+                href={brand.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                available here
+              </a>
+              .
+            </>
+          )}
+        </p>
+      )}
       <Footer>
+        {brand.owner && (
+          <>
+            {brand.name} &copy; {currentYear} {brand.owner}.
+            <br />
+          </>
+        )}
         <a href="https://github.com/lucko/paste" target="_blank">
           paste
         </a>{' '}
@@ -107,6 +146,34 @@ export default function About({ setVisible }: AboutProps) {
         .
       </Footer>
     </AboutPanel>
+  );
+}
+
+function InstanceNotices() {
+  const { name, termsUrl, privacyUrl, abuseEmail } = brand;
+  const link = (href: string, label: string) => (
+    <a href={href} target="_blank" rel="noopener noreferrer">
+      {label}
+    </a>
+  );
+
+  return (
+    <>
+      {(termsUrl || privacyUrl) && (
+        <p>
+          Use of {name} is subject to the{' '}
+          {termsUrl && link(termsUrl, 'Terms of Service')}
+          {termsUrl && privacyUrl && ' and '}
+          {privacyUrl && link(privacyUrl, 'Privacy Policy')}.
+        </p>
+      )}
+      {abuseEmail && (
+        <p>
+          Please <b>{link(`mailto:${abuseEmail}`, 'report')}</b> illegal,
+          malicious, or abusive content so it can be removed.
+        </p>
+      )}
+    </>
   );
 }
 

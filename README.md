@@ -70,3 +70,11 @@ docker compose up -d
 ```
 
 You should then (hopefully!) be able to access the application at `http://localhost:8080/`.
+
+### Branding your instance
+
+You can rename and restyle your own instance without touching the code. Copy [`.env.example`](.env.example) to `.env.local`, fill in the `VITE_BRAND_*` values you want, and rebuild (`yarn build`, or `docker build .`, which picks up `.env.local`). The settings cover the name, about-panel logo text, tagline, accent colour, default theme, link-preview URL, and your own terms, privacy and abuse-report links.
+
+To change the icons, replace `public/favicon.ico`, `public/assets/logo256.png` and `public/assets/logo512.png`.
+
+Branded instances always say in the about panel that they are based on [paste](https://github.com/lucko/paste), the app behind pastes.dev, and keep the upstream copyright notice that the MIT licence requires.
