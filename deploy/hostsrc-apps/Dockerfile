@@ -3,16 +3,14 @@
 # Service settings: build method "dockerfile", dockerfile_path
 # deploy/hostsrc-apps/Dockerfile, root_dir "/" (repo root), target_port 8080.
 
-FROM node:lts AS build
-# node images no longer ship yarn
-RUN npm install --global yarn@1
+FROM oven/bun:1 AS build
 WORKDIR /app
-COPY package.json yarn.lock ./
-RUN yarn install --frozen-lockfile
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
 COPY . ./
 # same origin: nginx below proxies /data/ to the bytebin service
 ENV VITE_BYTEBIN_URL=/data/
-RUN yarn build --mode hostsrc
+RUN bun run build --mode hostsrc
 
 # unprivileged nginx (uid 101, port 8080) runs on Docker and Podman nodes alike
 FROM nginxinc/nginx-unprivileged:alpine

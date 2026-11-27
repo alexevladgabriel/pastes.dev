@@ -21,15 +21,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: lts/*
-          cache: 'npm'
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
       - name: Install dependencies
-        run: yarn install --frozen-lockfile
+        run: bun install --frozen-lockfile
       - name: Build
-        run: yarn build
+        run: bun run build
         env:
           #VITE_BYTEBIN_URL: "https://your-bytebin.example.com/"
           VITE_USE_QUERY_ROUTING: "true" # required for github pages

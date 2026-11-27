@@ -1,6 +1,5 @@
 # Build stage
-FROM node:lts AS build
-RUN npm install --global yarn@1
+FROM oven/bun:1 AS build
 
 ARG BYTEBIN_URL="data/"
 ENV VITE_BYTEBIN_URL="${BYTEBIN_URL}"
@@ -8,10 +7,10 @@ ENV VITE_BYTEBIN_URL="${BYTEBIN_URL}"
 ARG BUILD_MODE="production"
 
 WORKDIR /app
-COPY package.json yarn.lock ./
-RUN yarn install --frozen-lockfile
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
 COPY . ./
-RUN yarn build --mode "${BUILD_MODE}"
+RUN bun run build --mode "${BUILD_MODE}"
 
 # Run stage
 FROM nginx:alpine
