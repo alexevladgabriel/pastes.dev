@@ -13,6 +13,8 @@ export interface Brand {
   logoLight?: string;
   /** Completes "<name> is ...". */
   tagline: string;
+  /** Replaces the whole about-panel intro (name + tagline + pastebin comparison). */
+  intro?: string;
   /** Meta/OpenGraph description. */
   description: string;
   /** Public URL of this instance, e.g. https://paste.example.com */
@@ -45,6 +47,7 @@ export function resolveBrand(env: Env): Brand {
     logo: get('LOGO'),
     logoLight: get('LOGO_LIGHT'),
     tagline: get('TAGLINE') ?? 'a simple web app for writing & sharing code',
+    intro: get('INTRO'),
     description: get('DESCRIPTION') ?? 'a simple pastebin.',
     siteUrl: get('URL')?.replace(/\/+$/, ''),
     sourceUrl: get('SOURCE_URL'),

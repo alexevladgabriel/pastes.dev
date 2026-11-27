@@ -58,13 +58,17 @@ export default function About({ setVisible }: AboutProps) {
           <Banner>{brand.banner}</Banner>
         )}
       </BannerContainer>
-      <p>
-        <b>
-          {brand.name} is {brand.tagline}
-        </b>
-        . It's a different take on conventional pastebin sites like pastebin.com
-        or hastebin.
-      </p>
+      {brand.intro ? (
+        <p>{brand.intro}</p>
+      ) : (
+        <p>
+          <b>
+            {brand.name} is {brand.tagline}
+          </b>
+          . It's a different take on conventional pastebin sites like
+          pastebin.com or hastebin.
+        </p>
+      )}
       {official && (
         <>
           <p>

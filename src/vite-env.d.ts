@@ -13,6 +13,7 @@ interface ImportMetaEnv {
   readonly VITE_BRAND_LOGO_LIGHT?: string;
   readonly VITE_BRAND_PUBLIC_DIR?: string;
   readonly VITE_BRAND_TAGLINE?: string;
+  readonly VITE_BRAND_INTRO?: string;
   readonly VITE_BRAND_DESCRIPTION?: string;
   readonly VITE_BRAND_URL?: string;
   readonly VITE_BRAND_SOURCE_URL?: string;
