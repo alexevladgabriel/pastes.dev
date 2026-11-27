@@ -23,6 +23,7 @@ import {
 import styled, { useTheme } from 'styled-components';
 
 import themes, { type Theme } from '../style/themes';
+import { formatHash, getCurrentKey, parseHash } from '../util/hash';
 import { cfgLanguage } from '../util/languages/cfg';
 import { diffLanguage } from '../util/languages/diff';
 import { logLanguage } from '../util/languages/log';
@@ -267,31 +268,19 @@ type ToggleSelectedFunction = (lineNo: number, e: MouseEvent) => void;
 
 function useSelectedLine(): [SelectedLine, ToggleSelectedFunction] {
   // extract highlighted lines from window hash
-  const [selected, setSelected] = useState<[number, number]>(() => {
-    const hash = window.location.hash;
-    if (/^#L\d+(-\d+)?$/.test(hash)) {
-      const [start, end] = hash.substring(2).split('-').map(Number);
-      return [start, isNaN(end) ? start : end];
-    } else {
-      return [-1, -1];
-    }
-  });
+  const [selected, setSelected] = useState<[number, number]>(
+    () => parseHash(window.location.hash).lines ?? [-1, -1]
+  );
 
   // update window hash when a new line is highlighted
+  // (keeping an encrypted paste's key in the fragment)
   useEffect(() => {
-    let hash = '';
-
-    if (selected[0] !== -1) {
-      if (selected[1] !== selected[0]) {
-        const start = Math.min(...selected);
-        const end = Math.max(...selected);
-        hash = `#L${start}-${end}`;
-      } else {
-        hash = `#L${selected[0]}`;
-      }
-    }
-
-    history.replace({ hash });
+    history.replace({
+      hash: formatHash({
+        key: getCurrentKey(),
+        lines: selected[0] !== -1 ? selected : undefined,
+      }),
+    });
   }, [selected]);
 
   // toggle the highlighting for a given line

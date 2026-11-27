@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import styled from 'styled-components';
 
 import { useQueryRouting } from '../util/constants';
+import { formatHash } from '../util/hash';
 import {
   expiryLabel,
   loadHistory,
@@ -14,8 +15,9 @@ import {
 } from '../util/history';
 import Button from './Button';
 
-function pasteUrl(key: string) {
-  return useQueryRouting ? `/?id=${key}` : `/${key}`;
+function pasteUrl({ key, secret }: HistoryEntry) {
+  const hash = formatHash({ key: secret });
+  return (useQueryRouting ? `/?id=${key}` : `/${key}`) + hash;
 }
 
 // "My pastes": the pastes saved from this browser (localStorage only).
@@ -93,7 +95,10 @@ export default function HistoryPanel({ close }: { close: () => void }) {
                 key={entry.key}
                 className={expiry === 'expired' ? 'expired' : undefined}
               >
-                <a href={pasteUrl(entry.key)}>{entry.title}</a>
+                <a href={pasteUrl(entry)}>
+                  {entry.secret ? '🔒 ' : ''}
+                  {entry.title}
+                </a>
                 <Meta>
                   {entry.language} · {entry.key} · saved{' '}
                   {relativeTime(entry.savedAt, now)}

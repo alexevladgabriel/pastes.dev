@@ -1,6 +1,8 @@
 // "My pastes": what this browser saved, kept in localStorage only (nothing is
 // sent anywhere). Export/import moves it between browsers or backs it up.
 
+import { isKeyString } from './crypto';
+
 export interface HistoryEntry {
   key: string;
   /** first non-empty line, trimmed */
@@ -10,6 +12,8 @@ export interface HistoryEntry {
   savedAt: number;
   /** epoch ms; null = never expires; undefined = unknown (server default) */
   expiresAt?: number | null;
+  /** decryption key of an end-to-end encrypted paste (local only) */
+  secret?: string;
 }
 
 const STORAGE_KEY = 'history';
@@ -34,7 +38,8 @@ function isEntry(value: unknown): value is HistoryEntry {
     typeof e.savedAt === 'number' &&
     (e.expiresAt === undefined ||
       e.expiresAt === null ||
-      typeof e.expiresAt === 'number')
+      typeof e.expiresAt === 'number') &&
+    (e.secret === undefined || isKeyString(e.secret as string))
   );
 }
 

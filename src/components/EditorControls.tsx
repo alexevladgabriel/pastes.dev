@@ -8,10 +8,12 @@ import themes, { type Themes } from '../style/themes';
 import {
   brand,
   defaultExpiry,
+  e2eMode,
   expiryOptions,
   useQueryRouting,
 } from '../util/constants';
 import { expiresAtFor, NEVER } from '../util/expiry';
+import { formatHash, setCurrentKey } from '../util/hash';
 import { languages } from '../util/highlighting';
 import { addToHistory, titleOf } from '../util/history';
 import { saveToBytebin } from '../util/storage';
@@ -75,6 +77,12 @@ export default function EditorControls({
     defaultExpiry ?? '',
     pref => expiryOptions.includes(pref) || pref === NEVER
   );
+  const [encryptPref, setEncrypt] = usePreference<boolean>(
+    'encrypt',
+    e2eMode === 'default',
+    pref => typeof pref === 'boolean'
+  );
+  const encrypt = e2eMode !== 'off' && encryptPref;
   // 'never' only means something while a key is set
   const expiry =
     chosenExpiry === NEVER && !expiryKey ? (defaultExpiry ?? '') : chosenExpiry;
@@ -83,7 +91,7 @@ export default function EditorControls({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setRecentlySaved(false);
     setSaveFailed(false);
-  }, [actualContent, language, expiry]);
+  }, [actualContent, language, expiry, encrypt]);
 
   function chooseExpiry(id: string) {
     if (id === SET_KEY) {
@@ -118,6 +126,7 @@ export default function EditorControls({
     saveToBytebin(actualContent, language, {
       expiry: expiry || undefined,
       expiryKey: expiryKey || undefined,
+      encrypt,
     }).then(result => {
       setSaving(false);
       if (!result.ok) {
@@ -137,20 +146,20 @@ export default function EditorControls({
         language,
         savedAt,
         expiresAt: expiresAtFor(expiry || undefined, savedAt),
+        secret: result.secret,
       });
+      // an encrypted paste's key goes in the #fragment, never to the server
+      setCurrentKey(result.secret);
+      const hash = formatHash({ key: result.secret });
       if (useQueryRouting) {
-        history.replace({
-          search: `?id=${pasteId}`,
-        });
+        history.replace({ search: `?id=${pasteId}`, hash });
       } else {
-        history.replace({
-          pathname: pasteId,
-        });
+        history.replace({ pathname: pasteId, hash });
       }
       copy(window.location.href);
       document.title = `${brand.name} | ${pasteId}`;
     });
-  }, [actualContent, language, recentlySaved, expiry, expiryKey]);
+  }, [actualContent, language, recentlySaved, expiry, expiryKey, encrypt]);
 
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
@@ -178,6 +187,7 @@ export default function EditorControls({
 
     resetFunction.current();
     onReset();
+    setCurrentKey(undefined);
     history.replace({
       pathname: '/',
       hash: '',
@@ -202,6 +212,18 @@ export default function EditorControls({
                 ? '[save failed]'
                 : '[save]'}
         </Button>
+        {e2eMode !== 'off' && (
+          <Button
+            onClick={() => setEncrypt(!encrypt)}
+            title={
+              encrypt
+                ? 'Encrypted in your browser; only people with the link can read it'
+                : 'Stored readable on the server'
+            }
+          >
+            [encrypt:{encrypt ? 'on' : 'off'}]
+          </Button>
+        )}
         {expiryOptions.length > 0 && (
           <MenuButton
             label="expires"

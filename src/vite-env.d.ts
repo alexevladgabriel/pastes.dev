@@ -4,6 +4,7 @@
 interface ImportMetaEnv {
   readonly VITE_BYTEBIN_URL?: string;
   readonly VITE_USE_QUERY_ROUTING?: string;
+  readonly VITE_E2E?: string;
   readonly VITE_EXPIRY_OPTIONS?: string;
   readonly VITE_EXPIRY_DEFAULT?: string;
   readonly VITE_BRAND_NAME?: string;

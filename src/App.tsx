@@ -6,6 +6,7 @@ import Editor from './components/Editor';
 import usePreference from './hooks/usePreference.ts';
 import themes, { type Theme, type Themes } from './style/themes.ts';
 import { brand, useQueryRouting } from './util/constants';
+import { getCurrentKey } from './util/hash';
 import { loadFromBytebin } from './util/storage';
 
 const INITIAL = Symbol();
@@ -49,11 +50,21 @@ export default function App() {
       setState(LOADING);
       setContent('Loading...');
 
-      loadFromBytebin(pasteId).then(({ ok, content, type }) => {
-        if (ok) {
-          setContent(content);
+      loadFromBytebin(pasteId, getCurrentKey()).then(result => {
+        if (result.ok) {
+          setContent(result.content);
           // 'plain' (e.g. curl uploads) lets the editor detect the language
-          setContentType(type ?? 'plain');
+          setContentType(result.type ?? 'plain');
+        } else if (result.reason === 'missing-key') {
+          setContent(
+            `This paste is end-to-end encrypted, and this link has no key.\n\n` +
+              `Open the full link you were given: the key is the part after "#k=".`
+          );
+        } else if (result.reason === 'wrong-key') {
+          setContent(
+            `This paste is end-to-end encrypted, and the key in this link doesn't open it.\n\n` +
+              `Check that the whole link was copied, including everything after "#k=".`
+          );
         } else {
           setContent(get404Message(pasteId));
         }

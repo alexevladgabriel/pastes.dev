@@ -99,3 +99,13 @@ The language is detected automatically while you type or paste, and for pastes u
 
 **On hostsrc Apps:** see [`deploy/hostsrc-apps`](deploy/hostsrc-apps/README.md) for the two-service setup (bytebin private, paste public).
 
+### End-to-end encrypted pastes
+
+With `[encrypt:on]` the browser encrypts the paste (AES-256-GCM, with its language) before uploading it. The key goes only into the link after `#k=`, which browsers never send to the server, so bytebin and its storage hold an opaque blob (`application/vnd.paste.e2e`). Anyone with the full link can read the paste. Without the key, nobody can, including the instance's operators.
+
+- `VITE_E2E=default` turns encryption on by default (the hostsrc preset does), `optional` makes it opt-in (the default), and `off` hides the toggle.
+- Line links keep working: `#k=<key>&L12-20`.
+- `[history]` stores each encrypted paste's key in this browser, so the list still opens them. Export it if you want a backup: lose both the link and the history, and the paste can't be recovered.
+- Pastes sent with `curl` or the API aren't encrypted, and reading an encrypted paste through the API returns the encrypted blob.
+- Abuse reports still work: whoever reports a paste sends the full link, key included.
+
